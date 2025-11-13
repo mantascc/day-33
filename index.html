@@ -620,20 +620,52 @@
 
         copyBtn.addEventListener('click', async () => {
             try {
+                // Try clipboard API first (works on desktop)
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-                const item = new ClipboardItem({ 'image/png': blob });
-                await navigator.clipboard.write([item]);
 
-                // Show subtle feedback
+                // Check if clipboard API is supported
+                if (navigator.clipboard && ClipboardItem) {
+                    try {
+                        const item = new ClipboardItem({ 'image/png': blob });
+                        await navigator.clipboard.write([item]);
+
+                        // Show subtle feedback
+                        const originalText = copyBtn.textContent;
+                        copyBtn.textContent = 'Copied';
+
+                        setTimeout(() => {
+                            copyBtn.textContent = originalText;
+                        }, 2000);
+                        return;
+                    } catch (clipErr) {
+                        console.log('Clipboard API failed, falling back to download');
+                    }
+                }
+
+                // Fallback: Download the image (works on all mobile devices)
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `slitscan-${Date.now()}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                // Show feedback
                 const originalText = copyBtn.textContent;
-                copyBtn.textContent = 'Copied';
+                copyBtn.textContent = 'Downloaded';
 
                 setTimeout(() => {
                     copyBtn.textContent = originalText;
                 }, 2000);
 
             } catch (err) {
-                console.error('Copy failed:', err);
+                console.error('Copy/download failed:', err);
+                copyBtn.textContent = 'Error';
+                setTimeout(() => {
+                    copyBtn.textContent = 'Copy image';
+                }, 2000);
             }
         });
     </script>
