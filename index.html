@@ -525,8 +525,9 @@
 
                 frameCounter++;
 
-                // Only capture every 1.5 frames (3 frames for every 2 captures)
-                if (frameCounter % 3 !== 0) {
+                // Capture every other frame for ~40 second scan
+                // At 60fps: 1000px / 30fps = ~33 seconds
+                if (frameCounter % 2 !== 0) {
                     animationId = requestAnimationFrame(capture);
                     return;
                 }
