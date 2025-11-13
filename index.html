@@ -224,7 +224,7 @@
         <ul>
             <li>Scanner reads a single vertical column</li>
             <li>Move around to create playful results</li>
-            <li>The scan takes about 30 seconds</li>
+            <li>The scan takes 30 seconds</li>
         </ul>
         <button id="startBtn">Scan me</button>
     </div>
@@ -264,7 +264,8 @@
         let currentX = 0;
         let isComplete = false;
         let animationId = null;
-        let frameCounter = 0;
+        let lastCaptureTime = 0;
+        const CAPTURE_INTERVAL = 30; // milliseconds between captures (~33 captures/sec = 30 seconds total)
 
         // Color parameters
         let numColors = 150;
@@ -520,17 +521,16 @@
             tempCanvas.width = video.videoWidth;
             tempCanvas.height = video.videoHeight;
 
-            function capture() {
+            function capture(timestamp) {
                 if (isComplete) return;
 
-                frameCounter++;
-
-                // Capture every other frame for ~40 second scan
-                // At 60fps: 1000px / 30fps = ~33 seconds
-                if (frameCounter % 2 !== 0) {
+                // Time-based capture for consistent speed across devices
+                if (timestamp - lastCaptureTime < CAPTURE_INTERVAL) {
                     animationId = requestAnimationFrame(capture);
                     return;
                 }
+
+                lastCaptureTime = timestamp;
 
                 // Draw current video frame
                 tempCtx.drawImage(video, 0, 0);
@@ -576,7 +576,7 @@
             // Reset state
             currentX = 0;
             isComplete = false;
-            frameCounter = 0;
+            lastCaptureTime = 0;
             controls.classList.remove('visible');
             scanLine.classList.remove('hidden');
             scanLine.style.left = '0%';
